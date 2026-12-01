@@ -1,0 +1,41 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Kestrel returns risk</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;color:#222}
+label{display:block;font-size:13px;color:#555;margin-top:10px}
+input,select{width:100%;padding:6px;box-sizing:border-box}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+button{margin:16px 8px 0 0;padding:8px 16px;cursor:pointer}
+#out{margin-top:20px;padding:14px;border:1px solid #ccc;border-radius:8px;display:none}
+.high{border-color:#c0392b}.medium{border-color:#e08e0b}.low{border-color:#2e8b57}
+</style></head><body>
+<h2>Kestrel order return risk</h2>
+<p>Enter an order, then press Score. The page calls POST /predict.</p>
+<div class="grid" id="f"></div>
+<button onclick="run()">Score</button><button onclick="demo()">Fill example</button>
+<div id="out"></div>
+<script>
+const F=[["sku","SKU","KH-AF-01"],["sales_channel","Sales channel (app/web/marketplace/partner_outlet)","app"],
+["payment_mode","Payment (prepaid_upi/prepaid_card/cod/emi)","cod"],["discount_pct","Discount %","25"],
+["qty","Qty","1"],["order_value_inr","Order value (Rs)","3900"],["promised_delivery_days","Promised days","7"],
+["is_gift","Gift (Y/N)","N"],["customer_prior_orders","Customer prior orders","3"],
+["customer_prior_returns","Customer prior returns","2"],["shield_member","Shield member (Y/N)","Y"],
+["family","Product family","Air Fryer"],["list_price_inr","List price (Rs)","5199"],
+["warranty_months","Warranty months","12"],["city","City","Pune"],["state","State","MH"],
+["signup_date","Signup date (YYYY-MM-DD)","2024-03-23"],["launch_date","Product launch date","2023-11-04"]];
+const f=document.getElementById("f");
+F.forEach(([k,l])=>f.insertAdjacentHTML("beforeend",`<div><label>${l}</label><input id="${k}"></div>`));
+function demo(){F.forEach(([k,,v])=>document.getElementById(k).value=v)}
+async function run(){
+  const rec={};F.forEach(([k])=>{const v=document.getElementById(k).value.trim();if(v!=="")rec[k]=v});
+  const o=document.getElementById("out");o.style.display="block";o.className="";o.textContent="Scoring...";
+  try{
+    const r=await fetch("/predict",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(rec)});
+    const d=await r.json();
+    if(d.error){o.textContent=d.error;return}
+    o.className=d.risk_band;
+    o.innerHTML=`<b>Return risk: ${(d.score*100).toFixed(1)}%</b> (${d.risk_band})<br><b>Action:</b> ${d.action}<ul>`+
+      d.reasons.map(x=>`<li>${x}</li>`).join("")+`</ul><small>${d.note}</small>`;
+  }catch(e){o.textContent="Could not reach the service. Is it running?"}
+}
+</script></body></html>
